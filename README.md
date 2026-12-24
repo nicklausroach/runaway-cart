@@ -2,7 +2,7 @@
 
 A 3D arcade game for the browser. Stand on the back of a shopping cart and ride it through a busy supermarket parking lot, dodging cars, shoppers and cones, before the ice cream melts.
 
-[Play it here](https://claude.ai/artifact/QPZdfBSL2vqLPyh8MDqd19)
+[Play it here](https://runaway-cart.vercel.app)
 
 ## Controls
 
