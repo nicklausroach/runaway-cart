@@ -505,6 +505,9 @@ addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) In[k] = 0; });
 $('go').onclick = start; $('again').onclick = () => { if (performance.now() > S.ready) start(); }; $('resume').onclick = () => pause(false); $('pause').onclick = () => pause(true); $('mute').onclick = () => { mute(); $('mute').blur(); };
 for (const [id, k] of [['tk', 'tk'], ['tb', 'tb']]) { const b = $(id); b.onpointerdown = e => { In[k] = 1; b.setPointerCapture(e.pointerId); }; b.onpointerup = b.onpointercancel = () => In[k] = 0; b.oncontextmenu = e => e.preventDefault(); }
 let drag; const cv = R.domElement;
+// iOS Safari can select text on a long press even with user-select: none, so cancel the touch itself (pointer events still fire)
+for (const el of [$('touch'), cv]) el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+document.addEventListener('selectstart', e => e.preventDefault());
 cv.onpointerdown = e => { if (drag) return; drag = { id: e.pointerId, x: e.clientX }; cv.setPointerCapture(e.pointerId); };
 cv.onpointermove = e => { if (drag?.id !== e.pointerId) return; const d = e.clientX - drag.x; In.tx = clamp(d / 55, -1, 1); if (Math.abs(d) > 70) drag.x = e.clientX - Math.sign(d) * 70; };
 cv.onpointerup = cv.onpointercancel = e => { if (drag?.id === e.pointerId) { drag = null; In.tx = 0; } };
