@@ -134,7 +134,7 @@ function spill(n) {
 const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, v: 0, st: 0, yaw: 0, roll: 0, phase: 0, slick: 0, inv: 0, items: 6, air: 0, stun: 0 };
 const S = { mode: 'title', t: 0, time: 40, cents: 0, lvl: 0, combo: 0, ct: 0, next: 60, gate: GATE, shake: 0, end: 0, best: 0, n: {}, mute: false };
 try { S.best = +localStorage.getItem('runaway-cart-best') || 0; S.mute = localStorage.getItem('runaway-cart-mute') === '1'; } catch (e) { }
-const In = { l: 0, r: 0, k: 0, b: 0, tx: 0, tk: 0, tb: 0 };
+const In = { l: 0, r: 0, k: 0, b: 0, tx: 0, tk: 0, tb: 0, px: 0, pk: 0, pb: 0 };
 let obs = [];
 const money = c => '$' + (c / 100).toFixed(2);
 
@@ -231,6 +231,7 @@ function nearest(o) { const a = probe(o, P.x - P.yaw * -.4, P.z - .3, .3), b = p
 function crash(loss, word) {
   S.shake = Math.max(S.shake, loss ? .55 : .2); S.combo = 0;
   if (P.inv > 0) return;
+  rumble(loss ? .6 : .3, 180);
   if (loss && P.items <= 0) return finish('wipe', 'Wiped out with an empty cart', V(P.vx * .4, 4.6, -Math.max(8, S.hv * .8)));
   const n = Math.min(loss, P.items);
   if (n) { Sound.splat(); spill(n); P.items -= n; P.inv = 1.8; say(word, 'bad'); $('bag').classList.add('hit'); setTimeout(() => $('bag').classList.remove('hit'), 500); }
@@ -240,7 +241,7 @@ const reach = o => o.hw * Math.abs(Math.cos(o.yaw)) + o.hl * Math.abs(Math.sin(o
 function escape(o) {
   const ex = reach(o), open = [-1, 1].filter(d => Math.abs(o.x + d * ex) < AISLE);
   if (!open.length) { P.ghost = 1; return; }
-  const want = Math.sign(In.r - In.l + In.tx);
+  const want = Math.sign(In.r - In.l + In.tx + In.px);
   P.esc = { o, t: 0, d: open.includes(want) ? want : open.sort((a, b) => Math.abs(o.x + a * ex - P.x) - Math.abs(o.x + b * ex - P.x))[0] };
 }
 function slideOut(dt) {
@@ -351,8 +352,8 @@ function stepObs(o, dt) {
 // ---------- the ride ----------
 function floorAt() { for (const o of obs) if (o.kind === 'ramp') { const k = (o.z - P.z) / o.len; if (k > 0 && k < 1 && Math.abs(P.x - o.x) < o.hw + .15) return k * 1.1; } return 0; }
 function ride(dt) {
-  const kick = (In.k || In.tk) && !P.air && P.stun <= 0, brake = (In.b || In.tb) && !P.air, max = Math.min(29, 19 + S.lvl * 1.3), cruise = 9 + S.lvl * .5;
-  let st = clamp(In.r - In.l + In.tx, -1, 1); P.st = lerp(P.st, st, 1 - Math.exp(-12 * dt)); if (P.kick && !kick && !P.air) Sound.hop(); P.kick = kick; P.brake = brake;
+  const kick = (In.k || In.tk || In.pk) && !P.air && P.stun <= 0, brake = (In.b || In.tb || In.pb) && !P.air, max = Math.min(29, 19 + S.lvl * 1.3), cruise = 9 + S.lvl * .5;
+  let st = clamp(In.r - In.l + In.tx + In.px, -1, 1); P.st = lerp(P.st, st, 1 - Math.exp(-12 * dt)); if (P.kick && !kick && !P.air) Sound.hop(); P.kick = kick; P.brake = brake;
   if (kick) { const o = P.phase; P.phase += dt * 1.9; if (Math.floor(P.phase) > Math.floor(o)) { Sound.kick(); burst(P.x + .15, .05, P.z + 1.1, 3, ['#b9b4a8', '#8f8b84'], .8, .07, 1, .4); } P.v += Math.max(0, max - P.v) * .62 * dt; }
   else P.v += (cruise - P.v) * (P.v > cruise ? .11 : .75) * dt;
   if (brake) { P.v = Math.max(Math.min(P.v, 4), P.v - 15 * dt); if (Math.random() < dt * 22) { Sound.skid(); burst(P.x + .2, .05, P.z + 1, 1, ['#b9b4a8'], .6, .08, 1, .5); } }
@@ -388,6 +389,7 @@ function ride(dt) {
 function finish(why, how, vel) {
   if (S.mode !== 'play') return; S.mode = 'end'; S.why = why; S.how = how; S.end = 0; S.rest = 0; Sound.music(false); if (why === 'melt') Sound.melt(); Sound.end();
   if (why === 'wipe') {
+    rumble(1, 450);
     if (!vel) vel = V(0, 4, -8);
     Sound.scream(); S.shake = .8; rider.visible = true;
     // the bar catches the hips while the head and shoulders keep going, so the body pitches in the direction of travel
@@ -484,10 +486,11 @@ function reset() {
   Object.assign(S, { time: 40, cents: 0, lvl: 0, combo: 0, next: 60, gate: GATE, shake: 0, end: 0, n: {}, dc: 0, distC: 0, pc: 0, why: '', f: null }); theme = 0; deck = [];
   hero.add(rider); rider.position.set(0, 0, 0); rider.rotation.set(0, 0, 0); cart.rotation.set(0, 0, 0); cart.position.set(0, 0, 0); if (gateObj) placeGate(GATE);
 }
-function start() {
-  Sound.init(); Sound.mute(S.mute); reset(); S.mode = 'play'; P.v = 7; camK = 0; $('title').hidden = $('over').hidden = true; $('hud').hidden = false; Sound.music(true); Sound.chime(); say('Go!', 'gate'); document.activeElement?.blur();
+function start(byPad) {
+  // Safari doesn't count a controller button as permission to play sound; unlock() turns it on at the next tap
+  if (byPad !== true || Sound.ready() || navigator.userActivation?.isActive) Sound.init(); Sound.mute(S.mute); reset(); S.mode = 'play'; P.v = 7; camK = 0; $('title').hidden = $('over').hidden = true; $('hud').hidden = false; Sound.music(true); Sound.chime(); say('Go!', 'gate'); if (!Sound.ready() && !S.mute) say('Tap the screen for sound'); document.activeElement?.blur();
 }
-function pause(on) { if (on ? S.mode !== 'play' : S.mode !== 'pause') return; S.mode = on ? 'pause' : 'play'; $('paused').hidden = !on; Sound.music(!on); if (on) { Sound.hush(); Object.assign(In, { l: 0, r: 0, k: 0, b: 0, tx: 0, tk: 0, tb: 0 }); $('resume').focus(); } else document.activeElement?.blur(); }
+function pause(on) { if (on ? S.mode !== 'play' : S.mode !== 'pause') return; S.mode = on ? 'pause' : 'play'; $('paused').hidden = !on; Sound.music(!on); if (on) { Sound.hush(); Object.assign(In, { l: 0, r: 0, k: 0, b: 0, tx: 0, tk: 0, tb: 0, px: 0, pk: 0, pb: 0 }); $('resume').focus(); } else document.activeElement?.blur(); }
 const mute = () => { S.mute = !S.mute; Sound.mute(S.mute); showMute(); try { localStorage.setItem('runaway-cart-mute', S.mute ? '1' : '0'); } catch (e) { } };
 const showMute = () => { $('waves').style.display = S.mute ? 'none' : ''; $('mute').setAttribute('aria-pressed', S.mute); };
 showMute();
@@ -502,7 +505,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM' && !e.repeat) mute();
 });
 addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) In[k] = 0; });
-$('go').onclick = start; $('again').onclick = () => { if (performance.now() > S.ready) start(); }; $('resume').onclick = () => pause(false); $('pause').onclick = () => pause(true); $('mute').onclick = () => { mute(); $('mute').blur(); };
+$('go').onclick = () => start(); $('again').onclick = () => { if (performance.now() > S.ready) start(); }; $('resume').onclick = () => pause(false); $('pause').onclick = () => pause(true); $('mute').onclick = () => { mute(); $('mute').blur(); };
 for (const [id, k] of [['tk', 'tk'], ['tb', 'tb']]) { const b = $(id); b.onpointerdown = e => { In[k] = 1; b.setPointerCapture(e.pointerId); }; b.onpointerup = b.onpointercancel = () => In[k] = 0; b.oncontextmenu = e => e.preventDefault(); }
 let drag; const cv = R.domElement;
 // iOS Safari can select text on a long press even with user-select: none, so cancel the touch itself (pointer events still fire)
@@ -513,6 +516,45 @@ cv.onpointermove = e => { if (drag?.id !== e.pointerId) return; const d = e.clie
 cv.onpointerup = cv.onpointercancel = e => { if (drag?.id === e.pointerId) { drag = null; In.tx = 0; } };
 addEventListener('blur', () => pause(true)); document.addEventListener('visibilitychange', () => document.hidden && pause(true));
 const size = () => R.setSize(innerWidth, innerHeight, false); addEventListener('resize', size); size();
+
+// ---------- game controllers ----------
+// Standard layout: left stick or d-pad steers, A/RB/RT kicks, B/X/LB/LT brakes, Start pauses, Y mutes
+const DEAD = .18, was = {};
+let padOn = false, padId = -1, awake;
+const usePad = on => { if (padOn !== on) { padOn = on; document.body.classList.toggle('pad', on); } };
+function rumble(power, ms) {
+  if (!padOn || calm) return;
+  try { navigator.getGamepads()[padId]?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: power, weakMagnitude: power * .6 })?.catch?.(() => { }); } catch (e) { }
+}
+function pads() {
+  let x = 0, kick = 0, brake = 0, go = false, menu = false, hush = false;
+  for (const p of navigator.getGamepads?.() || []) {
+    if (!p || !p.connected) continue;
+    const on = i => { const b = p.buttons[i]; return !!b && (b.pressed || b.value > .3); }, any = (...a) => a.some(on);
+    const old = was[p.index] ||= {}, hit = i => { const now = on(i), h = now && !old[i]; old[i] = now; return h; };
+    const a = p.axes[0] || 0; let s = Math.abs(a) > DEAD ? Math.sign(a) * (Math.abs(a) - DEAD) / (1 - DEAD) : 0;
+    if (on(14)) s = -1; if (on(15)) s = 1;
+    if (Math.abs(s) > Math.abs(x)) x = s;
+    if (any(0, 5, 7)) kick = 1; if (any(1, 2, 4, 6)) brake = 1;
+    if (hit(0)) go = true; if (hit(9)) menu = true; if (hit(3)) hush = true;
+    if (s || p.buttons.some((b, i) => on(i))) { usePad(true); padId = p.index; }
+  }
+  if (S.mode === 'play') { In.px = clamp(x, -1, 1); In.pk = kick; In.pb = brake; if (menu) pause(true); }
+  else if (go || menu) {
+    if (S.mode === 'pause') pause(false);
+    else if (S.mode === 'title' || (!$('over').hidden && performance.now() > S.ready)) start(true);
+  }
+  if (hush) mute();
+  // nobody is touching the screen, so ask the phone not to dim it mid-run
+  if (padOn && S.mode === 'play' && !awake && navigator.wakeLock && !document.hidden) {
+    awake = true; navigator.wakeLock.request('screen').then(l => { awake = l; l.addEventListener('release', () => awake = null); }, () => { });
+  }
+}
+addEventListener('gamepaddisconnected', e => { delete was[e.gamepad.index]; if (e.gamepad.index === padId) { usePad(false); pause(true); } });
+addEventListener('pointerdown', () => usePad(false), true);
+addEventListener('keydown', () => usePad(false), true);
+const unlock = () => { if (Sound.ready() || S.mode === 'title') return; Sound.init(); Sound.mute(S.mute); Sound.music(S.mode === 'play'); };
+for (const t of ['touchend', 'click', 'keydown']) addEventListener(t, unlock, true);
 
 function soundscape(dt) {
   if (S.mode === 'title') return;
@@ -534,6 +576,7 @@ function frame(now) {
   requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; let dt = Math.min(raw, .05);
   // keep it smooth on slower machines: drop resolution, then shadows
   if (S.mode === 'play' && raw < .3) { frames++; if (raw > .024) slowN++; if (frames >= 90) { if (slowN > 55) { if (ratio > 1) { ratio = Math.max(1, ratio - .5); R.setPixelRatio(ratio); size(); } else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } } frames = slowN = 0; } }
+  pads();
   if (!manual) { while (dt > 0) { const h = Math.min(dt, 1 / 60); step(h); dt -= h; } } R.render(scene, cam);
 }
 let manual = false;

@@ -56,6 +56,7 @@ const Sound = (() => {
   const LOUD = { scrape: 3, brakes: 4, swish: 3, kick: 3, skid: 4, beep: 3.5, horn: 2.2, alarm: 1.8, miss: 2, cartHit: 2, thump: 1.6, tick: 1.7, hop: 2, whoosh: 2, crash: 1.4 }; // evens out the mix
   const api = {
     init,
+    ready: () => !!ac,
     music(on) { playing = on; if (!ac) return; clearInterval(timer); if (on) { next = ac.currentTime + .05; timer = setInterval(sched, 40); } },
     rush(r) { rush = r; },
     mute(m) { muted = m; if (ac) out.gain.setTargetAtTime(m ? 0 : .8, ac.currentTime, .02); },
@@ -104,6 +105,6 @@ const Sound = (() => {
     end() { const t = T();[67, 66, 65, 60].forEach((n, i) => tone(hz(n), t + i * .22, i === 3 ? .9 : .24, 'triangle', .26)); },
   };
   // Sounds play centred unless at() was called just before
-  for (const k in api) if (!['init', 'at', 'music', 'rush', 'mute', 'roll', 'wind', 'engine', 'hush'].includes(k)) { const f = api[k]; api[k] = (...a) => { if (!ac) return; const g = ac.createGain(); g.gain.value = LOUD[k] || 1; g.connect(cur); cur = g; f(...a); cur = sfx; }; }
+  for (const k in api) if (!['init', 'ready', 'at', 'music', 'rush', 'mute', 'roll', 'wind', 'engine', 'hush'].includes(k)) { const f = api[k]; api[k] = (...a) => { if (!ac) return; const g = ac.createGain(); g.gain.value = LOUD[k] || 1; g.connect(cur); cur = g; f(...a); cur = sfx; }; }
   return api;
 })();

@@ -6,13 +6,13 @@ A 3D arcade game for the browser. Stand on the back of a shopping cart and ride 
 
 ## Controls
 
-| Action | Keyboard | Touch |
-| --- | --- | --- |
-| Steer | Left / Right, or A / D | Slide a thumb |
-| Kick for speed | Up, W or Space | Hold Kick |
-| Brake | Down or S | Hold Brake |
-| Pause | P or Esc | Pause button |
-| Mute | M | Sound button |
+| Action | Keyboard | Touch | Controller |
+| --- | --- | --- | --- |
+| Steer | Left / Right, or A / D | Slide a thumb | Left stick or d-pad |
+| Kick for speed | Up, W or Space | Hold Kick | A / Cross, RB or RT |
+| Brake | Down or S | Hold Brake | B / Circle, X / Square, LB or LT |
+| Pause | P or Esc | Pause button | Start |
+| Mute | M | Sound button | Y / Triangle |
 
 ## Run it locally
 

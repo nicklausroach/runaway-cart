@@ -56,6 +56,7 @@ kbd{display:inline-block;background:#fff;border-radius:4px;padding:3px 8px;font:
 #tb::before{content:"Brake"}#tk::before{content:"Kick"}
 @media(pointer:coarse){#touch{display:flex}.kb,#bag span{display:none}}
 @media(pointer:fine){.th{display:none}}
+.pd{display:none}.pad .pd{display:flex}.pad .kb,.pad .th,.pad #touch{display:none}
 
 #over,#paused{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:#1b1c2066}
 #rcpt{width:min(360px,100%);background:var(--paper);padding:24px 24px 34px;font:400 15px/1.5 Cousine,monospace;animation:print .7s steps(14);clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),95% 100%,90% calc(100% - 10px),85% 100%,80% calc(100% - 10px),75% 100%,70% calc(100% - 10px),65% 100%,60% calc(100% - 10px),55% 100%,50% calc(100% - 10px),45% 100%,40% calc(100% - 10px),35% 100%,30% calc(100% - 10px),25% 100%,20% calc(100% - 10px),15% 100%,10% calc(100% - 10px),5% 100%,0 calc(100% - 10px))}
@@ -79,8 +80,9 @@ kbd{display:inline-block;background:#fff;border-radius:4px;padding:3px 8px;font:
   <div id="flyer"><h1>Runaway Cart</h1><p>Feet on the rail and let it roll. Get the ice cream across the parking lot before it melts.</p></div>
   <div id="dock">
     <button id="go">Start rolling</button>
-    <ul class="keys kb"><li><kbd>←</kbd><kbd>→</kbd> Steer</li><li><kbd>↑</kbd> or <kbd>Space</kbd> Kick for speed</li><li><kbd>↓</kbd> Drag your foot</li></ul>
-    <ul class="keys th"><li>Slide a thumb to steer</li><li>Hold Kick for speed</li></ul>
+    <ul class="keys kb"><li><kbd>←</kbd><kbd>→</kbd> Steer</li><li><kbd>↑</kbd> or <kbd>Space</kbd> Kick for speed</li><li><kbd>↓</kbd> Drag your foot</li><li>Or use a controller</li></ul>
+    <ul class="keys th"><li>Slide a thumb to steer</li><li>Hold Kick for speed</li><li>Or use a controller</li></ul>
+    <ul class="keys pd"><li><kbd>Left stick</kbd> Steer</li><li><kbd>A / ✕</kbd> or <kbd>RT / R2</kbd> Kick</li><li><kbd>B / ○</kbd> or <kbd>LT / L2</kbd> Brake</li><li><kbd>Start</kbd> Pause</li></ul>
     <span id="best0"></span>
   </div>
 </div>
