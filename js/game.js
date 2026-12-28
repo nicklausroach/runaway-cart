@@ -387,7 +387,7 @@ function ride(dt) {
   if (S.time <= 0 && S.mode === 'play') finish('melt');
 }
 function finish(why, how, vel) {
-  if (S.mode !== 'play') return; S.mode = 'end'; S.why = why; S.how = how; S.end = 0; S.rest = 0; Sound.music(false); if (why === 'melt') Sound.melt(); Sound.end();
+  if (S.mode !== 'play') return; self.track?.finish(why); S.mode = 'end'; S.why = why; S.how = how; S.end = 0; S.rest = 0; Sound.music(false); if (why === 'melt') Sound.melt(); Sound.end();
   if (why === 'wipe') {
     rumble(1, 450);
     if (!vel) vel = V(0, 4, -8);
@@ -488,9 +488,9 @@ function reset() {
 }
 function start(byPad) {
   // Safari doesn't count a controller button as permission to play sound; unlock() turns it on at the next tap
-  if (byPad !== true || Sound.ready() || navigator.userActivation?.isActive) Sound.init(); Sound.mute(S.mute); reset(); S.mode = 'play'; P.v = 7; camK = 0; $('title').hidden = $('over').hidden = true; $('hud').hidden = false; Sound.music(true); Sound.chime(); say('Go!', 'gate'); if (!Sound.ready() && !S.mute) say('Tap the screen for sound'); document.activeElement?.blur();
+  if (byPad !== true || Sound.ready() || navigator.userActivation?.isActive) Sound.init(); Sound.mute(S.mute); reset(); self.track?.start(); S.mode = 'play'; P.v = 7; camK = 0; $('title').hidden = $('over').hidden = true; $('hud').hidden = false; Sound.music(true); Sound.chime(); say('Go!', 'gate'); if (!Sound.ready() && !S.mute) say('Tap the screen for sound'); document.activeElement?.blur();
 }
-function pause(on) { if (on ? S.mode !== 'play' : S.mode !== 'pause') return; S.mode = on ? 'pause' : 'play'; $('paused').hidden = !on; Sound.music(!on); if (on) { Sound.hush(); Object.assign(In, { l: 0, r: 0, k: 0, b: 0, tx: 0, tk: 0, tb: 0, px: 0, pk: 0, pb: 0 }); $('resume').focus(); } else document.activeElement?.blur(); }
+function pause(on) { if (on ? S.mode !== 'play' : S.mode !== 'pause') return; self.track?.pause(on); S.mode = on ? 'pause' : 'play'; $('paused').hidden = !on; Sound.music(!on); if (on) { Sound.hush(); Object.assign(In, { l: 0, r: 0, k: 0, b: 0, tx: 0, tk: 0, tb: 0, px: 0, pk: 0, pb: 0 }); $('resume').focus(); } else document.activeElement?.blur(); }
 const mute = () => { S.mute = !S.mute; Sound.mute(S.mute); showMute(); try { localStorage.setItem('runaway-cart-mute', S.mute ? '1' : '0'); } catch (e) { } };
 const showMute = () => { $('waves').style.display = S.mute ? 'none' : ''; $('mute').setAttribute('aria-pressed', S.mute); };
 showMute();

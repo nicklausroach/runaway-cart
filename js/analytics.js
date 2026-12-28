@@ -1,0 +1,47 @@
+// PostHog: page views, visit length, and run_started / run_finished. Nothing loads while KEY is empty.
+{
+const KEY = '';  // public project key, starts with phc_
+const HOST = ''; // https://us.i.posthog.com or https://eu.i.posthog.com
+
+if (KEY && HOST && location.hostname === 'runawaycart.com') try {
+  // loader copied from https://posthog.com/docs/libraries/js
+  !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+  posthog.init(KEY, {
+    api_host: HOST, defaults: '2026-08-30', persistence: 'localStorage', person_profiles: 'never',
+    capture_pageview: true, capture_pageleave: false, // page leaves are sent below
+    autocapture: false, rageclick: false, capture_dead_clicks: false, capture_heatmaps: false, capture_performance: false, capture_exceptions: false,
+    disable_session_recording: true, disable_surveys: true, disable_conversations: true, disable_external_dependency_loading: true, advanced_disable_flags: true,
+  });
+  const send = (name, props, opts) => { try { posthog.capture(name, props, opts); } catch (e) { } };
+  const secs = ms => Math.round(ms / 100) / 10;
+
+  // PostHog measures a visit from its first event to its last, and by itself only sends $pageleave when the page unloads.
+  // That would count time in a hidden tab, and iPhones often drop hidden tabs without unloading, so send it on hide instead.
+  let shown = performance.now(), away = document.hidden, leftAt = new Date();
+  const leave = () => {
+    if (away) return; away = true; leftAt = new Date();
+    send('$pageleave', { visible_seconds: secs(performance.now() - shown) }, { transport: 'sendBeacon', send_instantly: true });
+  };
+  const back = () => {
+    if (!away || document.hidden) return; away = false; shown = performance.now();
+    if (new Date() - leftAt > 30 * 60e3) send('$pageview'); // PostHog starts a new visit after 30 minutes
+  };
+  document.addEventListener('visibilitychange', () => document.hidden ? leave() : back());
+  addEventListener('pageshow', back);
+
+  // Called by game.js. Sending waits for a timeout so it never runs inside a frame.
+  let run = null; // { ms: played so far, since: when it last started or resumed, 0 while paused }
+  const played = () => secs(run.ms + (run.since && performance.now() - run.since));
+  const score = () => game.S.cents / 100; // dollars, as on the receipt
+  self.track = {
+    start() { run = { ms: 0, since: performance.now() }; setTimeout(send, 0, 'run_started'); },
+    pause(on) { if (!run) return; if (on) { run.ms += performance.now() - run.since; run.since = 0; } else run.since = performance.now(); },
+    finish(why) { if (!run) return; const length_seconds = played(); run = null; setTimeout(() => send('run_finished', { outcome: why === 'wipe' ? 'crashed' : 'melted', length_seconds, score: score() })); },
+  };
+  addEventListener('pagehide', () => {
+    leave(); if (!run) return;
+    // dated when the tab was last visible, so closing a hidden tab doesn't stretch the visit
+    send('run_finished', { outcome: 'abandoned', length_seconds: played(), score: score() }, { transport: 'sendBeacon', send_instantly: true, timestamp: leftAt }); run = null;
+  });
+} catch (e) { }
+}
