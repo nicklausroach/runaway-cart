@@ -31,3 +31,4 @@ Three.js and the web fonts load from CDNs, so you need an internet connection.
 - `js/models.js`: 3D models and textures, all generated in code
 - `js/ragdoll.js`: crash physics
 - `js/audio.js`: synthesised music and sound effects
+- `js/analytics.js`: PostHog page views, visit length and run events, sent only from runawaycart.com
