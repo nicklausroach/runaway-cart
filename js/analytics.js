@@ -1,7 +1,7 @@
 // PostHog: page views, visit length, and run_started / run_finished. Nothing loads while KEY is empty.
 {
-const KEY = '';  // public project key, starts with phc_
-const HOST = ''; // https://us.i.posthog.com or https://eu.i.posthog.com
+const KEY = 'phc_pBnEWSRKM296izfCD7WUt47JpQ58ieB6B8EBhNLUfXvd'; // public project key, starts with phc_
+const HOST = 'https://us.i.posthog.com';
 
 if (KEY && HOST && location.hostname === 'runawaycart.com') try {
   // loader copied from https://posthog.com/docs/libraries/js
